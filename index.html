@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MagnetBoard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f0e8;
+    --card-bg: rgba(255, 255, 255, 0.65);
+    --card-border: rgba(255, 255, 255, 0.5);
+    --text: #4a3f2f;
+    --text-muted: #8c7b6b;
+    --accent: #c4a882;
+    --accent-hover: #b3936a;
+    --danger: #c9a9a0;
+    --danger-hover: #b89186;
+    --shadow: 0 2px 16px rgba(80, 60, 40, 0.08);
+    --shadow-lg: 0 8px 32px rgba(80, 60, 40, 0.12);
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(200, 170, 130, 0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(180, 160, 140, 0.10) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 48px 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: 380px;
+    transition: box-shadow 0.4s ease;
+  }
+
+  .card:hover {
+    box-shadow: 0 12px 40px rgba(80, 60, 40, 0.14);
+  }
+
+  /* ── Title ── */
+  .title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ── Timer ── */
+  .timer {
+    font-size: 80px;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    user-select: none;
+    transition: color 0.3s ease;
+  }
+
+  .timer.running { color: #5d4e37; }
+  .timer.urgent { color: #c9a9a0; }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 10px 28px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.03em;
+    outline: none;
+    user-select: none;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(180, 150, 120, 0.3);
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid rgba(140, 123, 107, 0.25);
+  }
+  .btn-ghost:hover {
+    background: rgba(140, 123, 107, 0.06);
+    color: var(--text);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(201, 169, 160, 0.35);
+  }
+  .btn-danger:hover {
+    background: rgba(201, 169, 160, 0.08);
+  }
+
+  .btn-test {
+    font-family: inherit;
+    font-size: 11px;
+    color: rgba(140, 123, 107, 0.35);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    letter-spacing: 0.04em;
+    transition: color 0.2s ease;
+  }
+  .btn-test:hover { color: rgba(140, 123, 107, 0.65); }
+
+  /* ── Bottom icon row ── */
+  .icon-row {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+  }
+
+  .icon-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.3s ease;
+    user-select: none;
+  }
+  .icon-wrap:hover { opacity: 0.75; }
+  .icon-wrap svg {
+    width: 36px;
+    height: 36px;
+  }
+  .icon-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Floating encouragement ── */
+  .encourage-float {
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    min-height: 24px;
+    max-width: 280px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    transform: translateY(6px);
+    user-select: none;
+    pointer-events: none;
+    line-height: 1.6;
+  }
+  .encourage-float.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Sticker section ── */
+  .sticker-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sticker-counter {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .sticker-count {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .sticker-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    min-height: 50px;
+  }
+
+  .sticker-thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.6);
+    box-shadow: var(--shadow);
+    animation: stickerIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    image-rendering: auto;
+  }
+
+  @keyframes stickerIn {
+    0%   { opacity: 0; transform: scale(0.3) rotate(-6deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  .sticker-empty {
+    font-size: 13px;
+    color: rgba(140, 123, 107, 0.4);
+    padding: 12px 0;
+  }
+
+  .sticker-ellipsis {
+    font-size: 20px;
+    color: rgba(140, 123, 107, 0.3);
+    display: flex;
+    align-items: center;
+    letter-spacing: 0.06em;
+    user-select: none;
+  }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(60, 45, 30, 0.25);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .modal-overlay.hidden { display: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .modal-box {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes modalIn {
+    0%   { opacity: 0; transform: scale(0.85) translateY(10px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+    background: #fff;
+    cursor: crosshair;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 150px;
+    height: 150px;
+  }
+
+  /* ── Choice modal ── */
+  .choice-btns {
+    display: flex;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .btn-choice {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 24px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(140, 123, 107, 0.15);
+    background: rgba(255,255,255,0.5);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.03em;
+    outline: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 110px;
+  }
+  .btn-choice:hover {
+    background: rgba(255,255,255,0.8);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+  }
+  .btn-choice:active { transform: scale(0.96); }
+  .btn-choice .choice-icon { font-size: 28px; line-height: 1; }
+
+  /* ── Sticker picker ── */
+  .picker-modal-box {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    max-width: 420px;
+    width: calc(100vw - 40px);
+    animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .picker-section-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  .picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .picker-item {
+    width: 70px;
+    height: 70px;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+  .picker-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 2px 12px rgba(180, 150, 120, 0.2);
+    transform: translateY(-2px);
+  }
+  .picker-item:active { transform: scale(0.94); }
+  .picker-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .picker-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(140, 123, 107, 0.12);
+    margin: 4px 0;
+  }
+
+  .picker-user-empty {
+    font-size: 13px;
+    color: rgba(140, 123, 107, 0.35);
+    padding: 20px 0;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Sticker detail modal ── */
+  .detail-modal-box {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .detail-sticker-img {
+    width: 150px;
+    height: 150px;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    box-shadow: var(--shadow);
+    object-fit: contain;
+    padding: 16px;
+  }
+
+  .detail-time {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .detail-time-icon {
+    margin-right: 4px;
+    opacity: 0.6;
+  }
+
+  .detail-content-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+  .detail-content-wrap.hidden { display: none; }
+
+  .detail-confirm-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+  .detail-confirm-wrap.hidden { display: none; }
+
+  .detail-confirm-text {
+    font-size: 14px;
+    color: var(--danger);
+    letter-spacing: 0.03em;
+    text-align: center;
+  }
+
+  /* ── Page system ── */
+  .page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .page.hidden { display: none; }
+
+  /* ── Board header ── */
+  .board-header {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 900px;
+    padding: 0 8px;
+  }
+
+  .btn-back {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+  }
+  .btn-back:hover { color: var(--text); background: rgba(140,123,107,0.06); }
+
+  /* ── Board canvas ── */
+  .board-canvas {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    height: 55vh;
+    min-height: 360px;
+    border-radius: var(--radius);
+    background-color: #faf8f5;
+    background-image: radial-gradient(circle, rgba(180,160,140,0.18) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border: 2px solid rgba(140,123,107,0.10);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    overflow: hidden;
+  }
+  .board-canvas.drag-over {
+    border-color: var(--accent);
+    background-color: rgba(196,168,130,0.04);
+  }
+
+  .board-canvas-hint {
+    font-size: 14px;
+    color: rgba(140,123,107,0.28);
+    letter-spacing: 0.04em;
+    user-select: none;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .pasted-sticker {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    cursor: grab;
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    background: rgba(255,255,255,0.65);
+    box-shadow: 0 2px 8px rgba(80,60,40,0.08);
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+    z-index: 1;
+    user-select: none;
+  }
+  .pasted-sticker:hover {
+    box-shadow: 0 4px 18px rgba(80,60,40,0.16);
+    transform: scale(1.06);
+  }
+  .pasted-sticker:active { cursor: grabbing; }
+
+  /* ── Board pending section ── */
+  .board-pending-section {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .board-pending-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .board-pending-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 44px;
+    align-items: flex-start;
+  }
+
+  .board-pending-item {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.7);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    object-fit: contain;
+    padding: 8px;
+    transition: all 0.2s ease;
+  }
+  .board-pending-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(80,60,40,0.12);
+  }
+
+  .board-pending-empty {
+    font-size: 13px;
+    color: rgba(140,123,107,0.35);
+    padding: 12px 0;
+    letter-spacing: 0.03em;
+  }
+
+  .board-pending-row.drag-over {
+    background: rgba(196,168,130,0.08);
+    border-radius: var(--radius-sm);
+    outline: 2px dashed rgba(196,168,130,0.35);
+    outline-offset: 4px;
+  }
+
+  /* ── Drawing mode modal ── */
+  .draw-mode-options {
+    display: flex;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .draw-mode-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid rgba(140,123,107,0.12);
+    background: rgba(255,255,255,0.4);
+    transition: all 0.2s ease;
+  }
+  .draw-mode-option:hover {
+    border-color: var(--accent);
+    background: rgba(255,255,255,0.75);
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+  }
+
+  .draw-mode-thumb {
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+    object-fit: contain;
+  }
+
+  .draw-mode-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  /* ── Encourage page ── */
+  .encourage-header {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 640px;
+    padding: 0 8px;
+  }
+
+  .encourage-section {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .encourage-section-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .encourage-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 40px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .encourage-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .encourage-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .encourage-list::-webkit-scrollbar-thumb {
+    background: rgba(140,123,107,0.15);
+    border-radius: 999px;
+  }
+  .encourage-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(140,123,107,0.25);
+  }
+
+  .encourage-phrase {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(140,123,107,0.08);
+    font-size: 14px;
+    color: var(--text);
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+  }
+  .encourage-phrase:hover {
+    background: rgba(255,255,255,0.8);
+    box-shadow: var(--shadow);
+  }
+
+  .encourage-delete {
+    color: rgba(201,169,160,0.45);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+    transition: color 0.2s ease;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .encourage-delete:hover {
+    color: rgba(201,169,160,0.85);
+  }
+
+  .encourage-confirm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .encourage-confirm-text {
+    font-size: 13px;
+    color: var(--danger);
+    letter-spacing: 0.03em;
+  }
+
+  .btn-confirm {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+  }
+  .btn-confirm-yes {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-confirm-yes:hover { background: var(--danger-hover); }
+  .btn-confirm-no {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid rgba(140,123,107,0.2);
+  }
+  .btn-confirm-no:hover { background: rgba(140,123,107,0.06); }
+
+  .encourage-empty {
+    font-size: 13px;
+    color: rgba(140,123,107,0.35);
+    padding: 12px 0;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+
+  .encourage-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(140,123,107,0.12);
+    margin: 8px 0;
+  }
+
+  .encourage-add-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .encourage-textarea {
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: rgba(255,255,255,0.6);
+    border: 1px solid rgba(140,123,107,0.12);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    resize: none;
+    outline: none;
+    letter-spacing: 0.03em;
+    line-height: 1.6;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .encourage-textarea::placeholder {
+    color: rgba(140,123,107,0.28);
+  }
+  .encourage-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196,168,130,0.1);
+  }
+
+  .encourage-add-row {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* ── Export button ── */
+  .btn-export {
+    font-family: inherit;
+    font-size: 11px;
+    color: rgba(140, 123, 107, 0.3);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 10px;
+    letter-spacing: 0.04em;
+    transition: color 0.2s ease;
+    margin-top: 16px;
+  }
+  .btn-export:hover { color: rgba(140, 123, 107, 0.6); }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .card { padding: 32px 24px; width: calc(100vw - 32px); }
+    .timer { font-size: 56px; }
+    .btn { padding: 10px 22px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── Page: Timer ── -->
+  <div class="page" id="pageTimer">
+  <!-- Timer Card -->
+  <div class="card">
+    <div class="title">MagnetBoard</div>
+    <div class="encourage-float" id="encourageFloat"></div>
+    <div class="timer" id="timer">25:00</div>
+    <div class="btn-row" id="btnRow">
+      <button class="btn btn-primary" id="btnStart" onclick="startTimer()">开 始</button>
+    </div>
+    <button class="btn-test" onclick="openChoiceModal()">跳过计时 (测试)</button>
+    <div class="icon-row">
+      <div class="icon-wrap" onclick="goToBoard()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="14" rx="2" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="13" x2="21" y2="13" />
+          <line x1="9" y1="9" x2="9" y2="17" />
+          <line x1="15" y1="9" x2="15" y2="17" />
+          <line x1="7" y1="21" x2="17" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+        <span class="icon-label">白 板</span>
+      </div>
+      <div class="icon-wrap" onclick="goToEncourage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 22V11M2 13v7a2 2 0 002 2h12.4a2 2 0 001.94-1.52l2.1-8.4A2 2 0 0018.5 9.6H14V4a2 2 0 00-2-2l-5 9v11Z" />
+        </svg>
+        <span class="icon-label">你超棒</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticker Collection -->
+  <div class="sticker-section">
+    <div class="sticker-counter">
+      累计获得磁贴 <span class="sticker-count" id="stickerCount">0</span>
+    </div>
+    <div class="sticker-area" id="stickerArea">
+      <span class="sticker-empty">完成番茄钟来收集磁贴</span>
+    </div>
+  </div>
+    <button class="btn-export" onclick="exportLogs()">导出使用日志</button>
+  </div><!-- /#pageTimer -->
+
+  <!-- ── Page: Board ── -->
+  <div class="page hidden" id="pageBoard">
+    <div class="board-header">
+      <button class="btn-back" onclick="goToTimer()">← 返回</button>
+    </div>
+    <div class="board-canvas" id="boardCanvas">
+      <span class="board-canvas-hint">将磁贴拖拽到这里</span>
+    </div>
+    <div class="board-pending-section">
+      <div class="board-pending-label">待粘贴磁贴</div>
+      <div class="board-pending-row" id="boardPendingRow">
+        <span class="board-pending-empty">还没有待粘贴的磁贴</span>
+      </div>
+    </div>
+  </div><!-- /#pageBoard -->
+
+  <!-- ── Page: Encourage ── -->
+  <div class="page hidden" id="pageEncourage">
+    <div class="encourage-header">
+      <button class="btn-back" onclick="goToTimer()">← 返回</button>
+    </div>
+    <div class="encourage-section">
+      <div class="encourage-section-title">鼓励语库</div>
+      <div class="encourage-list" id="encourageList">
+        <span class="encourage-empty">还没有鼓励语</span>
+      </div>
+    </div>
+    <div class="encourage-divider"></div>
+    <div class="encourage-section">
+      <div class="encourage-section-title">添加鼓励语</div>
+      <div class="encourage-add-area">
+        <textarea class="encourage-textarea" id="encourageInput" rows="3"
+          placeholder="有什么想要对自己说的吗？写在这里吧~"></textarea>
+        <div class="encourage-add-row">
+          <button class="btn btn-primary" onclick="addEncouragement()">添 加</button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /#pageEncourage -->
+
+</div><!-- /.app -->
+
+<!-- Choice Modal -->
+<div class="modal-overlay hidden" id="choiceModal">
+  <div class="modal-box">
+    <div class="modal-title">完成番茄钟！</div>
+    <div class="modal-hint">选择一种方式获得磁贴</div>
+    <div class="choice-btns">
+      <button class="btn-choice" onclick="openStickerPicker()">
+        <span class="choice-icon">🎴</span>
+        已有磁贴
+      </button>
+      <button class="btn-choice" onclick="startFreeDraw()">
+        <span class="choice-icon">✏️</span>
+        随性创作
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Sticker Picker Modal -->
+<div class="modal-overlay hidden" id="pickerModal">
+  <div class="picker-modal-box">
+    <div class="modal-title">选择磁贴</div>
+    <div class="picker-section-title">系统磁贴</div>
+    <div class="picker-grid" id="systemStickerGrid"></div>
+    <div class="picker-divider"></div>
+    <div class="picker-section-title">你创作的磁贴</div>
+    <div class="picker-user-empty" id="userStickerArea">
+      保存功能开启后，你的创作将出现在这里
+    </div>
+    <button class="btn btn-ghost" onclick="backToChoice()">返 回</button>
+  </div>
+</div>
+
+<!-- Sticker Detail Modal -->
+<div class="modal-overlay hidden" id="detailModal" onclick="closeStickerDetail()">
+  <div class="detail-modal-box" onclick="event.stopPropagation()">
+    <div class="detail-content-wrap" id="detailContent">
+      <img class="detail-sticker-img" id="detailImg" src="" alt="sticker detail" />
+      <div class="detail-time">
+        <span class="detail-time-icon">⏱</span>
+        <span id="detailTime">—</span>
+      </div>
+      <button class="btn btn-ghost" onclick="closeStickerDetail()">关 闭</button>
+      <button class="btn btn-danger" onclick="askDeleteSticker()">删 除</button>
+    </div>
+    <div class="detail-confirm-wrap hidden" id="detailConfirm">
+      <div class="detail-confirm-text">确认删除这个磁贴？</div>
+      <div class="encourage-confirm-row">
+        <button class="btn-confirm btn-confirm-yes" onclick="confirmDeleteSticker()">确认</button>
+        <button class="btn-confirm btn-confirm-no" onclick="cancelDeleteSticker()">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Drawing Mode Modal -->
+<div class="modal-overlay hidden" id="drawModeModal">
+  <div class="modal-box">
+    <div class="modal-title">选择画布</div>
+    <div class="modal-hint">选一个模板开始创作</div>
+    <div class="draw-mode-options">
+      <div class="draw-mode-option" onclick="selectDrawMode('face')">
+        <img class="draw-mode-thumb" id="thumbFace" src="" alt="笑脸补一笔" />
+        <span class="draw-mode-label">笑脸补一笔</span>
+      </div>
+      <div class="draw-mode-option" onclick="selectDrawMode('flower')">
+        <img class="draw-mode-thumb" id="thumbFlower" src="" alt="花朵补一笔" />
+        <span class="draw-mode-label">花朵补一笔</span>
+      </div>
+      <div class="draw-mode-option" onclick="selectDrawMode('blank')">
+        <img class="draw-mode-thumb" id="thumbBlank" src="" alt="完全空白" />
+        <span class="draw-mode-label">完全空白</span>
+      </div>
+    </div>
+    <button class="btn btn-ghost" onclick="closeDrawModeModal()">返 回</button>
+  </div>
+</div>
+
+<!-- Drawing Modal -->
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal-box">
+    <div class="modal-hint" id="drawHint">在笑脸轮廓上自由绘画</div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="drawCanvas" width="150" height="150"></canvas>
+    </div>
+    <button class="btn btn-primary" onclick="completeDrawing()">完 成</button>
+  </div>
+</div>
+
+<script>
+// ── Timer state ──
+const TOTAL_SECONDS = 25 * 60;
+let remaining = TOTAL_SECONDS;
+let timerId = null;
+let isPaused = false;
+
+// ── Encouragement state ──
+const DEFAULT_ENCOURAGEMENTS = [
+  '你已经迈出第一步了 👏',
+  '你比昨天更接近目标 🌱',
+  '你的努力，我看得到 ✨',
+  '专注很难，但你已经在做了 🚀',
+  '给自己一个微笑，继续吧 😊',
+  '你的每一分钟都算数',
+  '这次也有好好对待自己 ✅',
+  '挥洒你珍贵的天赋吧 💪',
+  '你一直在做对的事 🌟',
+  '命运正在加急给你准备礼物 🎁',
+];
+
+function loadEncouragements() {
+  try {
+    const raw = localStorage.getItem('magnetboard_encouragements');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length > 0) return arr;
+    }
+  } catch (_) {}
+  return [...DEFAULT_ENCOURAGEMENTS];
+}
+
+function saveEncouragements() {
+  localStorage.setItem('magnetboard_encouragements', JSON.stringify(encouragements));
+}
+
+let encouragements = loadEncouragements();
+let encourageInterval = null;
+let lastEncourageIndex = -1;
+
+// ── Drawing state ──
+let isDrawing = false;
+let drawMode = 'face'; // 'face' | 'flower' | 'blank'
+
+// ── Sticker collection ──
+function loadStickers() {
+  try {
+    const raw = localStorage.getItem('magnetboard_stickers');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        return arr.map(s => ({ ...s, createdAt: new Date(s.createdAt) }));
+      }
+    }
+  } catch (_) {}
+  return [];
+}
+
+function saveStickers() {
+  localStorage.setItem('magnetboard_stickers', JSON.stringify(stickers));
+}
+
+const stickers = loadStickers();
+let stickerTotal = stickers.length;
+
+// ── Session counter ──
+function loadSessionCount() {
+  try {
+    const raw = localStorage.getItem('magnetboard_sessions');
+    if (raw) { const n = parseInt(raw, 10); if (!isNaN(n)) return n; }
+  } catch (_) {}
+  return 0;
+}
+function saveSessionCount() { localStorage.setItem('magnetboard_sessions', String(sessionCount)); }
+let sessionCount = loadSessionCount();
+
+// ── Event tracking ──
+function track(event, props) {
+  try {
+    const raw = localStorage.getItem('magnetboard_events');
+    let events = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(events)) events = [];
+    events.push({ event, props, timestamp: Date.now() });
+    if (events.length > 500) events = events.slice(100);
+    localStorage.setItem('magnetboard_events', JSON.stringify(events));
+  } catch (_) {}
+}
+
+function getStickerShape(sticker) {
+  if (sticker.type === 'drawn') return 'drawn';
+  if (sticker.type === 'system' && sticker.drawIndex !== undefined) {
+    return SYSTEM_STICKERS[sticker.drawIndex].name;
+  }
+  return 'unknown';
+}
+
+const DRAW_MODE_NAMES = { face: '笑脸补一笔', flower: '花朵补一笔', blank: '完全空白' };
+let drawingOpenTime = 0;
+
+// ── DOM refs ──
+const timerEl = document.getElementById('timer');
+const btnRow = document.getElementById('btnRow');
+const choiceModal = document.getElementById('choiceModal');
+const pickerModal = document.getElementById('pickerModal');
+const systemStickerGrid = document.getElementById('systemStickerGrid');
+const modal = document.getElementById('modal');
+const canvas = document.getElementById('drawCanvas');
+const canvasWrap = document.getElementById('canvasWrap');
+const ctx = canvas.getContext('2d');
+const stickerArea = document.getElementById('stickerArea');
+const stickerCountEl = document.getElementById('stickerCount');
+
+// ── Render timer ──
+function renderTimer() {
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+
+  timerEl.classList.remove('running', 'urgent');
+  if (timerId && !isPaused) {
+    timerEl.classList.add('running');
+    if (remaining <= 60) timerEl.classList.add('urgent');
+  }
+}
+
+// ── Render buttons ──
+function renderButtons() {
+  if (isPaused) {
+    // Paused
+    btnRow.innerHTML = `
+      <button class="btn btn-primary" onclick="resumeTimer()">继 续</button>
+      <button class="btn btn-danger" onclick="endTimer()">结 束</button>
+    `;
+  } else if (timerId) {
+    // Running
+    btnRow.innerHTML = `
+      <button class="btn btn-ghost" onclick="pauseTimer()">暂 停</button>
+      <button class="btn btn-danger" onclick="endTimer()">结 束</button>
+    `;
+  } else {
+    // Idle
+    btnRow.innerHTML = `
+      <button class="btn btn-primary" id="btnStart" onclick="startTimer()">开 始</button>
+    `;
+  }
+}
+
+// ── Timer actions ──
+function startTimer() {
+  remaining = TOTAL_SECONDS;
+  isPaused = false;
+  renderTimer();
+
+  sessionCount++;
+  saveSessionCount();
+  track('timer_start', { current_magnets: stickerTotal, current_sessions: sessionCount });
+
+  timerId = setInterval(() => {
+    remaining--;
+    renderTimer();
+
+    if (remaining <= 0) {
+      clearInterval(timerId);
+      timerId = null;
+      renderButtons();
+      timerEl.classList.remove('running', 'urgent');
+      stopEncourageCycle();
+      track('timer_complete', { total_magnets: stickerTotal, total_sessions: sessionCount });
+      openChoiceModal();
+    }
+  }, 1000);
+
+  renderButtons();
+  startEncourageCycle();
+}
+
+function pauseTimer() {
+  if (!timerId) return;
+  isPaused = true;
+  clearInterval(timerId);
+  timerId = null;
+  stopEncourageCycle();
+  showPauseEncourage();
+  renderTimer();
+  renderButtons();
+}
+
+function resumeTimer() {
+  isPaused = false;
+
+  timerId = setInterval(() => {
+    remaining--;
+    renderTimer();
+
+    if (remaining <= 0) {
+      clearInterval(timerId);
+      timerId = null;
+      renderButtons();
+      timerEl.classList.remove('running', 'urgent');
+      stopEncourageCycle();
+      track('timer_complete', { total_magnets: stickerTotal, total_sessions: sessionCount });
+      openChoiceModal();
+    }
+  }, 1000);
+
+  renderButtons();
+  startEncourageCycle();
+}
+
+function endTimer() {
+  if (timerId || remaining < TOTAL_SECONDS) {
+    track('timer_interrupt', { elapsed_seconds: TOTAL_SECONDS - remaining, total_magnets: stickerTotal, total_sessions: sessionCount });
+  }
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+  isPaused = false;
+  remaining = TOTAL_SECONDS;
+  renderTimer();
+  renderButtons();
+  stopEncourageCycle();
+}
+
+// ── Encouragement cycle ──
+function startEncourageCycle() {
+  stopEncourageCycle();
+  if (encouragements.length === 0) return;
+  showRandomEncourage();
+  encourageInterval = setInterval(showRandomEncourage, 5 * 60 * 1000);
+}
+
+function stopEncourageCycle() {
+  if (encourageInterval) {
+    clearInterval(encourageInterval);
+    encourageInterval = null;
+  }
+  const el = document.getElementById('encourageFloat');
+  el.classList.remove('show');
+}
+
+function showPauseEncourage() {
+  const el = document.getElementById('encourageFloat');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.textContent = '小小地休息是为了更好地出发，磁贴随时等你继续 😋';
+  el.classList.add('show');
+}
+
+function showRandomEncourage() {
+  if (encouragements.length === 0) return;
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * encouragements.length);
+  } while (idx === lastEncourageIndex && encouragements.length > 1);
+  lastEncourageIndex = idx;
+
+  const el = document.getElementById('encourageFloat');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.textContent = encouragements[idx];
+  el.classList.add('show');
+}
+
+// ── Modals ──
+function openChoiceModal() {
+  choiceModal.classList.remove('hidden');
+}
+
+function closeChoiceModal() {
+  choiceModal.classList.add('hidden');
+}
+
+function startFreeDraw() {
+  closeChoiceModal();
+  generateDrawModeThumbnails();
+  document.getElementById('drawModeModal').classList.remove('hidden');
+}
+
+function closeDrawModeModal() {
+  document.getElementById('drawModeModal').classList.add('hidden');
+  openChoiceModal();
+}
+
+function selectDrawMode(mode) {
+  drawMode = mode;
+  document.getElementById('drawModeModal').classList.add('hidden');
+  openDrawingModal();
+}
+
+function openStickerPicker() {
+  closeChoiceModal();
+  renderStickerGrid();
+  pickerModal.classList.remove('hidden');
+}
+
+function closeStickerPicker() {
+  pickerModal.classList.add('hidden');
+}
+
+function backToChoice() {
+  closeStickerPicker();
+  openChoiceModal();
+}
+
+// ── System stickers ──
+const SYSTEM_STICKERS = [
+  { name: '小花',   draw: drawFlower },
+  { name: '星星',   draw: drawStar },
+  { name: '爱心',   draw: drawHeart },
+  { name: '四叶草', draw: drawClover },
+  { name: '蘑菇',   draw: drawMushroom },
+  { name: '小猫',   draw: drawCat },
+  { name: '小鸟',   draw: drawBird },
+  { name: '云朵',   draw: drawCloud },
+];
+
+const S = 160;
+
+function drawFlower(ctx, s) {
+  const cx = s/2, cy = s/2;
+  ctx.fillStyle = '#f2a8b5'; ctx.strokeStyle = '#d4958a'; ctx.lineWidth = s*0.012;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI/2 + i * Math.PI*2/5;
+    const px = cx + Math.cos(a)*s*0.22, py = cy + Math.sin(a)*s*0.22;
+    ctx.beginPath(); ctx.arc(px, py, s*0.15, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = '#f5d78c'; ctx.beginPath(); ctx.arc(cx, cy, s*0.08, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+}
+
+function drawStar(ctx, s) {
+  const cx = s/2, cy = s/2, outerR = s*0.38, innerR = s*0.17;
+  ctx.fillStyle = '#f5d78c'; ctx.strokeStyle = '#d4b85c'; ctx.lineWidth = s*0.012;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI/2 + i*Math.PI/5, r = i%2===0 ? outerR : innerR;
+    const x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+function drawHeart(ctx, s) {
+  const c = s/2;
+  ctx.fillStyle = '#f0a8a0'; ctx.strokeStyle = '#d48880'; ctx.lineWidth = s*0.012;
+  ctx.beginPath(); ctx.moveTo(c, c + s*0.22);
+  ctx.bezierCurveTo(c - s*0.38, c + s*0.03, c - s*0.38, c - s*0.17, c, c - s*0.06);
+  ctx.bezierCurveTo(c + s*0.38, c - s*0.17, c + s*0.38, c + s*0.03, c, c + s*0.22);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+function drawClover(ctx, s) {
+  const c = s/2;
+  ctx.fillStyle = '#b8d8b0'; ctx.strokeStyle = '#8ab880'; ctx.lineWidth = s*0.012;
+  for (let i = 0; i < 4; i++) {
+    ctx.save(); ctx.translate(c, c); ctx.rotate(i*Math.PI/2); ctx.translate(0, -s*0.15);
+    ctx.beginPath(); ctx.moveTo(0, s*0.1);
+    ctx.bezierCurveTo(-s*0.1, 0, -s*0.1, -s*0.09, 0, -s*0.04);
+    ctx.bezierCurveTo(s*0.1, -s*0.09, s*0.1, 0, 0, s*0.1);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle = '#8ab880'; ctx.lineWidth = s*0.02;
+  ctx.beginPath(); ctx.moveTo(c, c+s*0.05); ctx.lineTo(c, c+s*0.3); ctx.stroke();
+}
+
+function drawMushroom(ctx, s) {
+  const c = s/2;
+  const stemW = s*0.18, stemH = s*0.25, stemTop = c + s*0.02;
+  ctx.fillStyle = '#f5ede0'; ctx.strokeStyle = '#d4c8b8'; ctx.lineWidth = s*0.012;
+  ctx.beginPath();
+  ctx.moveTo(c-stemW, stemTop); ctx.lineTo(c-stemW, stemTop+stemH);
+  ctx.quadraticCurveTo(c-stemW, stemTop+stemH+s*0.03, c-stemW+s*0.03, stemTop+stemH+s*0.03);
+  ctx.lineTo(c+stemW-s*0.03, stemTop+stemH+s*0.03);
+  ctx.quadraticCurveTo(c+stemW, stemTop+stemH+s*0.03, c+stemW, stemTop+stemH);
+  ctx.lineTo(c+stemW, stemTop);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d4a88c'; ctx.strokeStyle = '#b8856a';
+  ctx.beginPath(); ctx.arc(c, stemTop, s*0.28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f5ede0';
+  [[c-s*0.1, stemTop-s*0.08],[c+s*0.08, stemTop-s*0.12],[c+s*0.14, stemTop-s*0.01]].forEach(([dx,dy]) => {
+    ctx.beginPath(); ctx.arc(dx, dy, s*0.025, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+function drawCat(ctx, s) {
+  const c = s/2;
+  ctx.fillStyle = '#d4c8b8'; ctx.strokeStyle = '#b0a090'; ctx.lineWidth = s*0.012;
+  // Ears
+  ctx.beginPath(); ctx.moveTo(c-s*0.2, c-s*0.12); ctx.lineTo(c-s*0.28, c-s*0.35); ctx.lineTo(c-s*0.1, c-s*0.22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c+s*0.2, c-s*0.12); ctx.lineTo(c+s*0.28, c-s*0.35); ctx.lineTo(c+s*0.1, c-s*0.22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f0c8c0';
+  ctx.beginPath(); ctx.moveTo(c-s*0.18, c-s*0.13); ctx.lineTo(c-s*0.25, c-s*0.30); ctx.lineTo(c-s*0.12, c-s*0.21); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(c+s*0.18, c-s*0.13); ctx.lineTo(c+s*0.25, c-s*0.30); ctx.lineTo(c+s*0.12, c-s*0.21); ctx.closePath(); ctx.fill();
+  // Head
+  ctx.fillStyle = '#d4c8b8';
+  ctx.beginPath(); ctx.arc(c, c, s*0.25, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  // Eyes
+  ctx.fillStyle = '#5d4e37';
+  ctx.beginPath(); ctx.arc(c-s*0.1, c-s*0.02, s*0.03, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(c+s*0.1, c-s*0.02, s*0.03, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(c-s*0.09, c-s*0.03, s*0.012, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(c+s*0.11, c-s*0.03, s*0.012, 0, Math.PI*2); ctx.fill();
+  // Nose
+  ctx.fillStyle = '#f0a8a0';
+  ctx.beginPath(); ctx.moveTo(c, c+s*0.05); ctx.lineTo(c-s*0.025, c+s*0.08); ctx.lineTo(c+s*0.025, c+s*0.08); ctx.closePath(); ctx.fill();
+  // Mouth + whiskers
+  ctx.strokeStyle = '#b0a090'; ctx.lineWidth = s*0.008;
+  ctx.beginPath(); ctx.moveTo(c, c+s*0.08); ctx.lineTo(c-s*0.06, c+s*0.14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c, c+s*0.08); ctx.lineTo(c+s*0.06, c+s*0.14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c-s*0.08, c+s*0.06); ctx.lineTo(c-s*0.3, c+s*0.02); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c-s*0.08, c+s*0.09); ctx.lineTo(c-s*0.3, c+s*0.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c+s*0.08, c+s*0.06); ctx.lineTo(c+s*0.3, c+s*0.02); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c+s*0.08, c+s*0.09); ctx.lineTo(c+s*0.3, c+s*0.1); ctx.stroke();
+}
+
+function drawBird(ctx, s) {
+  const c = s/2;
+  ctx.fillStyle = '#b8c8e8'; ctx.strokeStyle = '#90a0c0'; ctx.lineWidth = s*0.012;
+  ctx.beginPath(); ctx.ellipse(c+s*0.03, c+s*0.1, s*0.18, s*0.2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8ecf5';
+  ctx.beginPath(); ctx.ellipse(c+s*0.03, c+s*0.14, s*0.11, s*0.12, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#b8c8e8';
+  ctx.beginPath(); ctx.arc(c+s*0.05, c-s*0.15, s*0.11, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f5a860';
+  ctx.beginPath(); ctx.moveTo(c+s*0.14, c-s*0.18); ctx.lineTo(c+s*0.26, c-s*0.16); ctx.lineTo(c+s*0.14, c-s*0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5d4e37';
+  ctx.beginPath(); ctx.arc(c+s*0.1, c-s*0.17, s*0.025, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c+s*0.105, c-s*0.175, s*0.01, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#90a0c0'; ctx.lineWidth = s*0.01;
+  ctx.beginPath(); ctx.arc(c-s*0.05, c+s*0.05, s*0.12, -0.5, 1.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c-s*0.15, c+s*0.05); ctx.lineTo(c-s*0.28, c-s*0.02); ctx.stroke();
+}
+
+function drawCloud(ctx, s) {
+  const c = s/2;
+  ctx.fillStyle = '#e8e0d8'; ctx.strokeStyle = '#c8c0b8'; ctx.lineWidth = s*0.012;
+  ctx.beginPath();
+  ctx.moveTo(c-s*0.35, c+s*0.08); ctx.lineTo(c+s*0.35, c+s*0.08);
+  ctx.arc(c+s*0.3, c-s*0.02, s*0.16, 0.3, -Math.PI/2, true);
+  ctx.arc(c+s*0.1, c-s*0.2, s*0.18, -0.1, -Math.PI*0.7, true);
+  ctx.arc(c-s*0.05, c-s*0.22, s*0.15, -0.5, -Math.PI*0.8, true);
+  ctx.arc(c-s*0.2, c-s*0.12, s*0.17, -0.7, -Math.PI, true);
+  ctx.arc(c-s*0.28, c+s*0.02, s*0.12, Math.PI/2, 0.3);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+function renderStickerImage(drawFn) {
+  const tmp = document.createElement('canvas');
+  tmp.width = S; tmp.height = S;
+  drawFn(tmp.getContext('2d'), S);
+  return tmp.toDataURL();
+}
+
+function renderStickerGrid() {
+  systemStickerGrid.innerHTML = SYSTEM_STICKERS.map((sticker, i) => {
+    const dataUrl = renderStickerImage(sticker.draw);
+    return `<div class="picker-item" onclick="selectSystemSticker(${i})" title="${sticker.name}">
+      <img src="${dataUrl}" alt="${sticker.name}" />
+    </div>`;
+  }).join('');
+}
+
+function selectSystemSticker(index) {
+  const drawFn = SYSTEM_STICKERS[index].draw;
+  // Render at 50x50 for thumbnail
+  const thumb = document.createElement('canvas');
+  thumb.width = 50; thumb.height = 50;
+  drawFn(thumb.getContext('2d'), 50);
+  const dataUrl = thumb.toDataURL();
+
+  stickers.push({ dataUrl, createdAt: new Date(), type: 'system', drawIndex: index, pasted: false });
+  stickerTotal++;
+  saveStickers();
+  updateStickerUI();
+
+  closeStickerPicker();
+
+  // Reset timer
+  remaining = TOTAL_SECONDS;
+  renderTimer();
+  renderButtons();
+}
+
+// ── Canvas drawing ──
+function preDrawFace() {
+  ctx.clearRect(0, 0, 150, 150);
+  ctx.strokeStyle = '#bbb';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(75, 75, 48, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#bbb';
+  ctx.beginPath(); ctx.arc(56, 62, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(94, 62, 4.5, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawFlowerStems(ctx, s) {
+  const c = s/2;
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = '#8aac6a';
+  ctx.lineWidth = s*0.022;
+  ctx.lineCap = 'round';
+
+  // Main stem
+  ctx.beginPath();
+  ctx.moveTo(c, c + s*0.35);
+  ctx.quadraticCurveTo(c + s*0.03, c + s*0.05, c - s*0.02, c - s*0.25);
+  ctx.stroke();
+
+  // Left branch
+  ctx.beginPath();
+  ctx.moveTo(c - s*0.01, c + s*0.08);
+  ctx.quadraticCurveTo(c - s*0.18, c + s*0.08, c - s*0.3, c - s*0.06);
+  ctx.stroke();
+
+  // Right branch
+  ctx.beginPath();
+  ctx.moveTo(c + s*0.01, c - s*0.08);
+  ctx.quadraticCurveTo(c + s*0.2, c - s*0.1, c + s*0.28, c - s*0.22);
+  ctx.stroke();
+
+  // Leaves
+  ctx.fillStyle = '#9cc47a';
+  ctx.strokeStyle = '#8aac6a';
+  ctx.lineWidth = s*0.012;
+  const leaves = [
+    [c - s*0.22, c + s*0.04, -0.3],
+    [c + s*0.2, c - s*0.16, 0.4],
+    [c - s*0.08, c - s*0.18, -0.6],
+    [c + s*0.06, c + s*0.15, 0.1],
+  ];
+  leaves.forEach(([lx, ly, angle]) => {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, -s*0.03);
+    ctx.quadraticCurveTo(s*0.08, -s*0.12, s*0.14, s*0.01);
+    ctx.quadraticCurveTo(s*0.06, s*0.08, 0, s*0.03);
+    ctx.quadraticCurveTo(-s*0.04, s*0.02, 0, -s*0.03);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function preDrawFlower() {
+  const tmp = document.createElement('canvas');
+  tmp.width = 150; tmp.height = 150;
+  drawFlowerStems(tmp.getContext('2d'), 150);
+  // Copy to main canvas
+  ctx.clearRect(0, 0, 150, 150);
+  ctx.drawImage(tmp, 0, 0);
+}
+
+function generateDrawModeThumbnails() {
+  // Face thumbnail
+  const faceC = document.createElement('canvas');
+  faceC.width = 80; faceC.height = 80;
+  const faceCtx = faceC.getContext('2d');
+  faceCtx.strokeStyle = '#bbb';
+  faceCtx.lineWidth = 1.2;
+  faceCtx.beginPath(); faceCtx.arc(40, 40, 28, 0, Math.PI * 2); faceCtx.stroke();
+  faceCtx.fillStyle = '#bbb';
+  faceCtx.beginPath(); faceCtx.arc(28, 32, 3, 0, Math.PI * 2); faceCtx.fill();
+  faceCtx.beginPath(); faceCtx.arc(52, 32, 3, 0, Math.PI * 2); faceCtx.fill();
+  document.getElementById('thumbFace').src = faceC.toDataURL();
+
+  // Flower stems thumbnail
+  const flowerC = document.createElement('canvas');
+  flowerC.width = 80; flowerC.height = 80;
+  drawFlowerStems(flowerC.getContext('2d'), 80);
+  document.getElementById('thumbFlower').src = flowerC.toDataURL();
+
+  // Blank thumbnail
+  const blankC = document.createElement('canvas');
+  blankC.width = 80; blankC.height = 80;
+  const blankCtx = blankC.getContext('2d');
+  blankCtx.fillStyle = '#fff';
+  blankCtx.fillRect(0, 0, 80, 80);
+  blankCtx.strokeStyle = 'rgba(0,0,0,0.08)';
+  blankCtx.lineWidth = 1;
+  blankCtx.strokeRect(1, 1, 78, 78);
+  document.getElementById('thumbBlank').src = blankC.toDataURL();
+}
+
+function openDrawingModal() {
+  isDrawing = false;
+  drawingOpenTime = Date.now();
+
+  const hint = document.getElementById('drawHint');
+  if (drawMode === 'face') {
+    preDrawFace();
+    hint.textContent = '在笑脸轮廓上自由绘画';
+  } else if (drawMode === 'flower') {
+    preDrawFlower();
+    hint.textContent = '在枝叶上画出花朵吧';
+  } else {
+    ctx.clearRect(0, 0, 150, 150);
+    hint.textContent = '自由绘画，随心创作';
+  }
+
+  modal.classList.remove('hidden');
+
+  canvas.onmousedown = onMouseDown;
+  canvas.onmousemove = onMouseMove;
+  canvas.onmouseup = onMouseUp;
+  canvas.onmouseleave = onMouseUp;
+}
+
+function closeDrawingModal() {
+  modal.classList.add('hidden');
+  canvas.onmousedown = null;
+  canvas.onmousemove = null;
+  canvas.onmouseup = null;
+  canvas.onmouseleave = null;
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 150 / rect.width;   // canvas pixel ratio
+  const scaleY = 150 / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY
+  };
+}
+
+function onMouseDown(e) {
+  isDrawing = true;
+  const pos = getCanvasPos(e);
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y);
+}
+
+function onMouseMove(e) {
+  if (!isDrawing) return;
+  const pos = getCanvasPos(e);
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+}
+
+function onMouseUp() {
+  isDrawing = false;
+}
+
+function completeDrawing() {
+  track('drawing_complete', {
+    drawing_duration_ms: Date.now() - drawingOpenTime,
+    sticker_shape: DRAW_MODE_NAMES[drawMode],
+  });
+
+  // Generate 50x50 thumbnail
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = 50;
+  thumbCanvas.height = 50;
+  const thumbCtx = thumbCanvas.getContext('2d');
+  thumbCtx.drawImage(canvas, 0, 0, 150, 150, 0, 0, 50, 50);
+
+  const dataUrl = thumbCanvas.toDataURL('image/png');
+  const fullDataUrl = canvas.toDataURL('image/png');
+  stickers.push({ dataUrl, createdAt: new Date(), type: 'drawn', fullDataUrl, pasted: false });
+  stickerTotal++;
+  saveStickers();
+  updateStickerUI();
+
+  closeDrawingModal();
+
+  // Reset timer
+  remaining = TOTAL_SECONDS;
+  renderTimer();
+  renderButtons();
+}
+
+function updateStickerUI() {
+  stickerCountEl.textContent = stickerTotal;
+
+  if (stickers.length === 0) {
+    stickerArea.innerHTML = '<span class="sticker-empty">完成番茄钟来收集磁贴</span>';
+    return;
+  }
+
+  const recent = stickers.slice(-3);
+  let html = recent.map((s, i) => {
+    const realIndex = stickers.length - recent.length + i;
+    return `<img class="sticker-thumb" src="${s.dataUrl}" alt="sticker" onclick="openStickerDetail(${realIndex})" style="cursor:pointer" />`;
+  }).join('');
+
+  if (stickers.length > 3) {
+    html += '<span class="sticker-ellipsis">…</span>';
+  }
+
+  stickerArea.innerHTML = html;
+}
+
+// ── Sticker detail ──
+let currentDetailIndex = -1;
+
+function openStickerDetail(index) {
+  currentDetailIndex = index;
+  const s = stickers[index];
+  let fullSrc;
+  if (s.type === 'drawn') {
+    fullSrc = s.fullDataUrl;
+  } else {
+    const tmp = document.createElement('canvas');
+    tmp.width = 150; tmp.height = 150;
+    SYSTEM_STICKERS[s.drawIndex].draw(tmp.getContext('2d'), 150);
+    fullSrc = tmp.toDataURL();
+  }
+  document.getElementById('detailImg').src = fullSrc;
+  document.getElementById('detailTime').textContent = formatTime(s.createdAt);
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+function closeStickerDetail() {
+  currentDetailIndex = -1;
+  document.getElementById('detailContent').classList.remove('hidden');
+  document.getElementById('detailConfirm').classList.add('hidden');
+  document.getElementById('detailModal').classList.add('hidden');
+}
+
+function askDeleteSticker() {
+  document.getElementById('detailContent').classList.add('hidden');
+  document.getElementById('detailConfirm').classList.remove('hidden');
+}
+
+function cancelDeleteSticker() {
+  document.getElementById('detailContent').classList.remove('hidden');
+  document.getElementById('detailConfirm').classList.add('hidden');
+}
+
+function confirmDeleteSticker() {
+  if (currentDetailIndex < 0) return;
+  stickers.splice(currentDetailIndex, 1);
+  stickerTotal = stickers.length;
+  saveStickers();
+  updateStickerUI();
+  if (!document.getElementById('pageBoard').classList.contains('hidden')) {
+    renderBoardPasted();
+    renderBoardPending();
+  }
+  closeStickerDetail();
+}
+
+function formatTime(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const h = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${y}年${m}月${day}日 ${h}:${min}`;
+}
+
+// ── Page navigation ──
+function hideAllPages() {
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+}
+
+function goToBoard() {
+  hideAllPages();
+  document.getElementById('pageBoard').classList.remove('hidden');
+  renderBoardPasted();
+  renderBoardPending();
+}
+
+function goToEncourage() {
+  hideAllPages();
+  document.getElementById('pageEncourage').classList.remove('hidden');
+  renderEncourageList();
+}
+
+function goToTimer() {
+  hideAllPages();
+  document.getElementById('pageTimer').classList.remove('hidden');
+}
+
+// ── Encourage page ──
+let deleteConfirmIndex = -1;
+
+function renderEncourageList() {
+  const list = document.getElementById('encourageList');
+  if (encouragements.length === 0) {
+    list.innerHTML = '<span class="encourage-empty">还没有鼓励语</span>';
+    return;
+  }
+
+  list.innerHTML = encouragements.map((text, i) => {
+    if (i === deleteConfirmIndex) {
+      return `
+        <div class="encourage-phrase">
+          <span class="encourage-confirm-text">确认删除这条鼓励语？</span>
+          <span class="encourage-confirm-row">
+            <button class="btn-confirm btn-confirm-yes" onclick="event.stopPropagation();confirmDelete(${i})">确认</button>
+            <button class="btn-confirm btn-confirm-no" onclick="event.stopPropagation();cancelDelete()">取消</button>
+          </span>
+        </div>
+      `;
+    }
+    return `
+      <div class="encourage-phrase">
+        <span>${text}</span>
+        <span class="encourage-delete" onclick="event.stopPropagation();askDelete(${i})" title="删除">×</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function askDelete(index) {
+  deleteConfirmIndex = index;
+  renderEncourageList();
+}
+
+function cancelDelete() {
+  deleteConfirmIndex = -1;
+  renderEncourageList();
+}
+
+function confirmDelete(index) {
+  encouragements.splice(index, 1);
+  deleteConfirmIndex = -1;
+  saveEncouragements();
+  renderEncourageList();
+}
+
+function addEncouragement() {
+  const input = document.getElementById('encourageInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  encouragements.push(text);
+  saveEncouragements();
+  input.value = '';
+  renderEncourageList();
+}
+
+// ── Board helpers ──
+function getStickerDisplayUrl(s, size) {
+  if (s.type === 'drawn') {
+    return s.fullDataUrl;
+  }
+  const tmp = document.createElement('canvas');
+  tmp.width = size; tmp.height = size;
+  SYSTEM_STICKERS[s.drawIndex].draw(tmp.getContext('2d'), size);
+  return tmp.toDataURL();
+}
+
+// ── Board pasted stickers ──
+function renderBoardPasted() {
+  const board = document.getElementById('boardCanvas');
+  board.querySelectorAll('.pasted-sticker').forEach(el => el.remove());
+
+  const pasted = stickers.filter(s => s.pasted);
+  const hint = board.querySelector('.board-canvas-hint');
+  if (hint) hint.style.display = pasted.length > 0 ? 'none' : '';
+
+  pasted.forEach(s => {
+    const img = document.createElement('img');
+    img.className = 'pasted-sticker';
+    img.src = getStickerDisplayUrl(s, 80);
+    img.style.left = (s.boardX - 36) + 'px';
+    img.style.top = (s.boardY - 36) + 'px';
+    img.draggable = true;
+    const idx = stickers.indexOf(s);
+    img.addEventListener('dragstart', (e) => onBoardStickerDragStart(e, idx));
+    img.addEventListener('click', () => openStickerDetail(idx));
+    board.appendChild(img);
+  });
+}
+
+// ── Board pending ──
+function renderBoardPending() {
+  const row = document.getElementById('boardPendingRow');
+  const unpasted = stickers.filter(s => !s.pasted);
+
+  if (unpasted.length === 0) {
+    row.innerHTML = '<span class="board-pending-empty">还没有待粘贴的磁贴</span>';
+    return;
+  }
+
+  row.innerHTML = unpasted.map(s => {
+    const realIndex = stickers.indexOf(s);
+    const src = getStickerDisplayUrl(s, 80);
+    return `<img class="board-pending-item" src="${src}" alt="sticker"
+      draggable="true"
+      ondragstart="onDragStart(event, ${realIndex})"
+      onclick="openStickerDetail(${realIndex})" />`;
+  }).join('');
+}
+
+// ── Drag & drop ──
+function onDragStart(e, index) {
+  e.dataTransfer.setData('text/plain', index);
+  e.dataTransfer.effectAllowed = 'move';
+  e.target.style.opacity = '0.5';
+  e.target.addEventListener('dragend', () => { e.target.style.opacity = ''; }, { once: true });
+}
+
+function onBoardStickerDragStart(e, index) {
+  e.dataTransfer.setData('text/plain', index);
+  e.dataTransfer.effectAllowed = 'move';
+  e.target.style.opacity = '0.5';
+  e.target.addEventListener('dragend', () => { e.target.style.opacity = ''; }, { once: true });
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onDragLeave(e) {
+  if (!e.currentTarget.contains(e.relatedTarget)) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  const board = document.getElementById('boardCanvas');
+  board.classList.remove('drag-over');
+
+  const index = parseInt(e.dataTransfer.getData('text/plain'));
+  if (isNaN(index)) return;
+  const sticker = stickers[index];
+  if (!sticker) return;
+
+  const rect = board.getBoundingClientRect();
+  sticker.boardX = e.clientX - rect.left;
+  sticker.boardY = e.clientY - rect.top;
+  sticker.pasted = true;
+  saveStickers();
+
+  track('sticker_dragged', { target_area: 'board', sticker_shape: getStickerShape(sticker) });
+
+  renderBoardPasted();
+  renderBoardPending();
+}
+
+function onPendingDrop(e) {
+  e.preventDefault();
+  const row = document.getElementById('boardPendingRow');
+  row.classList.remove('drag-over');
+
+  const index = parseInt(e.dataTransfer.getData('text/plain'));
+  if (isNaN(index)) return;
+  const sticker = stickers[index];
+  if (!sticker || !sticker.pasted) return;
+
+  sticker.pasted = false;
+  saveStickers();
+
+  track('sticker_dragged', { target_area: 'pending', sticker_shape: getStickerShape(sticker) });
+
+  renderBoardPasted();
+  renderBoardPending();
+}
+
+// Wire board drop targets
+(function() {
+  const board = document.getElementById('boardCanvas');
+  board.addEventListener('dragover', onDragOver);
+  board.addEventListener('dragleave', onDragLeave);
+  board.addEventListener('drop', onDrop);
+
+  const row = document.getElementById('boardPendingRow');
+  row.addEventListener('dragover', onDragOver);
+  row.addEventListener('dragleave', onDragLeave);
+  row.addEventListener('drop', onPendingDrop);
+})();
+
+// ── Page close/refresh interrupt ──
+window.addEventListener('beforeunload', () => {
+  if ((timerId || remaining < TOTAL_SECONDS) && remaining > 0) {
+    track('timer_interrupt', { elapsed_seconds: TOTAL_SECONDS - remaining, total_magnets: stickerTotal, total_sessions: sessionCount });
+  }
+});
+
+// ── Export logs ──
+function exportLogs() {
+  try {
+    const raw = localStorage.getItem('magnetboard_events');
+    const events = raw ? JSON.parse(raw) : [];
+    const d = new Date();
+    const filename = 'magnetboard_logs_' + d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + '.json';
+    const blob = new Blob([JSON.stringify(events, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (_) {}
+}
+
+// ── Init ──
+renderTimer();
+updateStickerUI();
+</script>
+
+</body>
+</html>
